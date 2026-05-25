@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>简历诊断器 — 免费AI智能分析</title>
+<style>
+:root {
+  --primary: #4f46e5;
+  --accent: #e74c3c;
+  --bg: #f5f5f7;
+  --card: #ffffff;
+  --text: #1a1a2e;
+  --text-secondary: #6b7280;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --border: #e5e7eb;
+  --radius: 12px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6;
+  max-width: 500px; margin: 0 auto; min-height: 100vh;
+}
+header {
+  background: linear-gradient(135deg, var(--primary), #6366f1);
+  color: #fff; padding: 20px; text-align: center;
+}
+header h1 { font-size: 22px; font-weight: 700; }
+header p { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+
+#app { padding: 16px; padding-bottom: 70px; }
+
+#welcome {
+  display: flex; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+}
+#welcome .card {
+  background: var(--card); border-radius: var(--radius); padding: 32px 24px;
+  max-width: 340px; width: 90%; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+}
+#welcome .card h2 { font-size: 20px; margin-bottom: 8px; }
+#welcome .card .emoji { font-size: 48px; margin-bottom: 12px; }
+#welcome .card ul { text-align: left; margin: 16px 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary); }
+#welcome .card ul li { margin-bottom: 6px; }
+#welcome .card button { margin-top: 16px; }
+
+.btn {
+  display: inline-block; padding: 12px 28px; border: none; border-radius: 8px;
+  font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s;
+}
+.btn-primary { background: var(--primary); color: #fff; width: 100%; }
+.btn-primary:hover { background: #4338ca; }
+.btn-outline {
+  background: #fff; color: var(--primary); border: 2px solid var(--primary);
+}
+.btn-sm { padding: 8px 16px; font-size: 14px; }
+
+.tabs { display: flex; gap: 0; margin-bottom: 16px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.tabs button {
+  flex: 1; padding: 10px; border: none; background: #fff; font-size: 14px;
+  cursor: pointer; transition: 0.2s;
+}
+.tabs button.active { background: var(--primary); color: #fff; }
+
+label.section-label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; color: var(--text-secondary); }
+select, textarea, input[type=text] {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 14px; font-family: inherit; transition: 0.2s;
+}
+select:focus, textarea:focus, input:focus { outline: none; border-color: var(--primary); }
+textarea { min-height: 280px; resize: vertical; line-height: 1.8; }
+input[type=text] { line-height: 1.6; }
+
+.hint { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+/* Result */
+#result { display: none; }
+.score-circle {
+  width: 140px; height: 140px; border-radius: 50%; margin: 0 auto 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: conic-gradient(var(--primary) var(--pct), #e5e7eb var(--pct));
+  position: relative;
+}
+.score-circle::after {
+  content: ''; width: 110px; height: 110px; border-radius: 50%;
+  background: #fff; position: absolute;
+}
+.score-circle .inner { z-index: 1; text-align: center; }
+.score-circle .inner .num { font-size: 36px; font-weight: 800; color: var(--primary); }
+.score-circle .inner .grade { font-size: 14px; font-weight: 600; }
+
+.vs-benchmark { text-align: center; font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
+
+.canvas-wrap { text-align: center; margin: 16px 0; }
+canvas { max-width: 100%; }
+
+.dim-bars { margin: 16px 0; }
+.dim-bar { margin-bottom: 10px; }
+.dim-bar .dim-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 2px; }
+.dim-bar .dim-track { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
+.dim-bar .dim-fill { height: 100%; border-radius: 4px; transition: width 0.6s; }
+
+.issues { margin: 16px 0; }
+.issue-section { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; overflow: hidden; }
+.issue-section .sec-header {
+  padding: 12px 16px; background: #fafafa; font-size: 14px; font-weight: 600;
+  cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+}
+.issue-section .sec-header .badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; }
+.badge-high { background: #fef2f2; color: var(--danger); }
+.badge-warn { background: #fffbeb; color: var(--warning); }
+.badge-ok { background: #f0fdf4; color: var(--success); }
+.issue-section .sec-body { padding: 0 16px 12px; display: none; }
+.issue-section.open .sec-body { display: block; }
+.issue-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.issue-item:last-child { border-bottom: none; }
+.issue-item .severity { font-weight: 600; }
+.sev-high { color: var(--danger); }
+.sev-warn { color: var(--warning); }
+
+.cta-card {
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff); border-radius: var(--radius);
+  padding: 20px; text-align: center; margin: 20px 0;
+  border: 2px solid var(--primary);
+}
+.cta-card h3 { font-size: 16px; color: var(--primary); margin-bottom: 6px; }
+.cta-card p { font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; }
+.btn-wechat { background: #07c160; color: #fff; width: 100%; }
+.btn-wechat:hover { background: #06ad56; }
+
+footer {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 500px; background: #fff; border-top: 1px solid var(--border);
+  padding: 10px 16px; text-align: center; font-size: 12px; color: var(--text-secondary);
+  display: flex; justify-content: space-around;
+}
+footer span { white-space: nowrap; }
+
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: #1a1a2e; color: #fff; padding: 10px 24px; border-radius: 20px;
+  font-size: 14px; z-index: 2000; opacity: 0; transition: opacity 0.3s;
+}
+.toast.show { opacity: 1; }
+
+.history { margin-top: 24px; }
+.history h3 { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+.history-item {
+  padding: 10px 12px; background: var(--card); border-radius: 8px; margin-bottom: 6px;
+  font-size: 13px; cursor: pointer; border: 1px solid var(--border); transition: 0.2s;
+}
+.history-item:hover { border-color: var(--primary); }
+
+.hidden { display: none !important; }
+
+@media print {
+  footer, .cta-card, .btn, header { display: none; }
+  #result { display: block !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="welcome">
+  <div class="card">
+    <div class="emoji">📋</div>
+    <h2>简历诊断器</h2>
+    <p style="color:var(--text-secondary);font-size:14px">3分钟找出简历扣分项，数据本地处理不回传</p>
+    <ul>
+      <li>五维评分 + 行业基准对比</li>
+      <li>逐段诊断 + 具体修改建议</li>
+      <li>支持粘贴或表单填写</li>
+      <li>完全免费 · 无需注册</li>
+    </ul>
+    <button class="btn btn-primary" onclick="wk()">开始诊断</button>
+  </div>
+</div>
+
+<header>
+  <h1>📋 简历诊断器 <span style="font-size:10px;opacity:0.6">v3</span></h1>
+  <p>免费智能分析 · 数据本地处理 · 即用即走</p>
+</header>
+
+<div id="app">
+  <div id="input">
+    <div class="tabs">
+      <button class="active" onclick="switchTab('paste')">📝 粘贴简历</button>
+      <button onclick="switchTab('form')">📋 填写表单</button>
+    </div>
+
+    <label class="section-label">目标行业</label>
+    <select id="industry">
+      <option value="互联网">互联网/科技</option>
+      <option value="金融">金融/投资</option>
+      <option value="制造业">制造/工程</option>
+      <option value="外企">外资/跨国</option>
+      <option value="国企">国企/央企</option>
+      <option value="通用">通用标准</option>
+    </select>
+
+    <div id="pasteMode">
+      <label class="section-label">简历内容</label>
+      <textarea id="resumeText" placeholder="请将您的简历文本粘贴到此处..." style="min-height:280px">张三 | 男 | 1995年 | 手机 13800001111 | zhangsan@email.com
+
+求职意向：Java后端开发
+
+教育背景
+北京大学 | 计算机科学与技术 | 本科 | 2013-2017
+
+工作经历
+ABC科技有限公司 | 高级Java开发 | 2019-至今
+- 主导微服务架构迁移，系统QPS从500提升到3000
+- 设计并实现统一网关，减少80%重复代码
+
+项目经历
+电商平台后端重构 | 技术负责人 | 2020.03-2020.12
+- 使用Spring Cloud重构单体应用，部署效率提升60%
+
+技能
+Java, Python, Spring Boot, MySQL, Redis, Docker, 微服务, 高性能, 分布式
+
+证书
+AWS Solutions Architect, CET-6</textarea>
+      <p class="hint">建议包含：个人信息、求职意向、教育背景、工作经历、项目经验、技能、证书</p>
+    </div>
+
+    <div id="formMode" class="hidden">
+      <label class="section-label">姓名</label>
+      <input type="text" id="fName" placeholder="张三">
+      <label class="section-label">联系方式</label>
+      <input type="text" id="fContact" placeholder="手机 13800001111 | zhangsan@email.com">
+      <label class="section-label">求职意向</label>
+      <input type="text" id="fTarget" placeholder="Java后端开发">
+      <label class="section-label">工作年限</label>
+      <select id="fExp">
+        <option value="">请选择</option>
+        <option value="1年以下">1年以下</option>
+        <option value="1-3年">1-3年</option>
+        <option value="3-5年">3-5年</option>
+        <option value="5-10年">5-10年</option>
+        <option value="10年以上">10年以上</option>
+      </select>
+      <label class="section-label">教育背景</label>
+      <input type="text" id="fEdu" placeholder="北京大学 | 计算机科学与技术 | 本科 | 2013-2017">
+      <label class="section-label">工作经历（每段用空行分隔）</label>
+      <textarea id="fWork" rows="6" placeholder="ABC科技有限公司 | 高级Java开发 | 2019-至今
+- 主导微服务架构迁移，系统QPS从500提升到3000
+- 设计并实现统一网关，减少80%重复代码
+
+XYZ软件公司 | Java开发 | 2017-2019
+- 参与电商平台开发，负责订单模块"></textarea>
+      <label class="section-label">技能</label>
+      <input type="text" id="fSkills" placeholder="Java, Python, Spring Boot, MySQL, Redis, Docker">
+      <label class="section-label">证书/资质</label>
+      <input type="text" id="fCerts" placeholder="AWS Solutions Architect, CET-6">
+    </div>
+
+    <button class="btn btn-primary" style="margin-top:16px" onclick="runDiagnosis()">🔍 开始诊断</button>
+  </div>
+
+  <div id="result">
+    <div class="score-circle" id="scoreCircle"><div class="inner"><span class="num" id="scoreNum">0</span><span class="grade" id="scoreGrade"></span></div></div>
+    <div class="vs-benchmark" id="vsBench"></div>
+
+    <div class="canvas-wrap"><canvas id="radar" width="300" height="300"></canvas></div>
+
+    <div class="dim-bars" id="dimBars"></div>
+
+    <div class="issues" id="issues"></div>
+
+    <div class="cta-card">
+      <h3>想让简历分数达到 90+ 吗？</h3>
+      <p>10年HR经验的简历顾问一对一修改，涵盖你的目标行业和岗位</p>
+      <button class="btn btn-wechat" onclick="copyWechat()">📱 复制微信号并打开微信</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="shareResult()">📤 分享结果</button>
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="reDiagnose()">🔄 重新诊断</button>
+    </div>
+
+    <div class="history" id="history"></div>
+  </div>
+</div>
+
+<footer>
+  <span>📱 微信 <b>Yhgc_2025</b></span>
+  <span>🐟 闲鱼 <b>YHmy</b></span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// ResumeEngine — 纯规则评分引擎
+// ═══════════════════════════════════════════
+
+var ACTION_VERBS = '主导|设计|开发|创建|发起|制定|优化|实现|完成|交付|达到|提升|增长|降低|节省|扩展|管理|领导|协调|推动|达成|建立|搭建|部署|重构|创新|突破|引领|开拓|整合|构建|改造|升级|迁移|重构|自动化|标准化'.split('|');
+
+var WEAK_VERBS = '参与|协助|配合|了解|熟悉|接触|知晓|了解过'.split('|');
+
+var WEAK_PHRASES = '吃苦耐劳|认真负责|学习能力强|性格开朗|服从安排|踏实肯干|有上进心|团队精神|工作认真|责任心强|抗压能力强|适应能力强|善于沟通|积极主动|勤奋好学|乐观开朗'.split('|');
+
+var SECTION_KEYS = {
+  info: '个人信息', edu: '教育背景|教育经历|学历', work: '工作经历|工作经验|实习经历|工作履历',
+  project: '项目经历|项目经验', skills: '技能|专业技能|技术栈|掌握技能|个人技能',
+  cert: '证书|语言能力|资质|资格证书', self: '自我评价|个人评价|自我介绍|个人介绍'
+};
+
+var QUANT_RE = [
+  /\d+(\.\d+)?%/g, /(提升|增长|增加|提高|上涨|上升)[\s:：]*\d+/g,
+  /(降低|减少|下降|节省|节约|缩减)[\s:：]*\d+/g, /管理\d+人/g,
+  /\d+[万亿千百]元?/g, /\d+[个家项款只台套次位名]/g,
+  /(GMV|ROI|DAU|PV|UV|MAU|KPI|OKR|QPS|TPS)/gi, /(营收|流水|预算)[\s:：]*\d+/g
+];
+
+var INDUSTRY = {
+  '互联网': {
+    avgScores: { structure: 20, content: 16, keywords: 14, quantified: 12, format: 8 },
+    avgTotal: 70,
+    keywords: 'Python,Java,Go,Rust,React,Vue,Node.js,TypeScript,Docker,Kubernetes,微服务,分布式,高并发,MySQL,Redis,MongoDB,Kafka,Elasticsearch,CI/CD,DevOps,Agile,Scrum,产品,增长,用户研究,AB测试,数据分析,DAU,MAU,转化率,SaaS,PaaS,云原生,Serverless,RESTful,API,开源,Git,系统设计,架构,性能优化,重构,排期,迭代,复盘,Spring,SpringBoot,MyBatis,Hibernate,Nginx,Linux,Shell,Zookeeper,Dubbo,Netty,RabbitMQ,Prometheus,Grafana,Jenkins,GitLab,Flutter,微信小程序,UniApp'.split(','),
+    tips: '互联网行业看重项目成果和量化指标，每个项目应有清晰的技术栈和你的具体贡献。技术栈关键词匹配度直接影响ATS筛选通过率。'
+  },
+  '金融': {
+    avgScores: { structure: 22, content: 18, keywords: 12, quantified: 14, format: 7 },
+    avgTotal: 73,
+    keywords: '风控,量化,投行,资管,估值,DCF,行研,Bloomberg,Wind,Python,R,SQL,SAS,SPSS,MATLAB,金融建模,回测,CFA,CPA,FRM,ACCA,基金从业,证券从业,尽职调查,财务分析,ROE,ROA,EBITDA,现金流,资产负债表,合规,监管,KYC,AML,投资组合,资产配置,固收,衍生品,期权,期货,ABS,MBS,信用评级,授信,信贷审批,反洗钱,Basel,IFRS'.split(','),
+    tips: '金融行业看重资格证书和专业术语的准确使用，量化成果（管理资产规模、收益率等）至关重要。'
+  },
+  '制造业': {
+    avgScores: { structure: 21, content: 15, keywords: 10, quantified: 16, format: 6 },
+    avgTotal: 68,
+    keywords: '六西格玛,精益生产,5S,Kaizen,ISO9001,OEE,MES,ERP,SAP,CAD,SolidWorks,PLC,SCADA,供应链,质控,工艺,产线,降本,良率,产能,排产,物料,BOM,ECN,安全生产,TPM,FMEA,SPC,APQP,PPAP,MSA,8D,PDCA,VSM,SMED,TQM,JIT,看板,安灯,PMC,IE工程师'.split(','),
+    tips: '制造业看重流程管理和降本增效的具体数字，产线优化成果要用数据说话。'
+  },
+  '外企': {
+    avgScores: { structure: 23, content: 19, keywords: 13, quantified: 15, format: 9 },
+    avgTotal: 79,
+    keywords: 'bilingual,cross-functional,stakeholder,ROI,best practice,strategic,initiative,ownership,drive,alignment,streamline,English,Mandarin,global,regional,EMEA,APAC,NA,MBA,PMP,Six Sigma,Agile,scrum master,presentation,executive,board,matrix organization,KPI,OKR,MBO,change management,continuous improvement,benchmarking,forecasting,budgeting,P&L,procurement,SOP,SLAs'.split(','),
+    tips: '外企简历应准备中英文版，注重跨文化沟通和全球视野的表达。格式和语法要求严格，拼写错误零容忍。'
+  },
+  '国企': {
+    avgScores: { structure: 24, content: 14, keywords: 8, quantified: 8, format: 7 },
+    avgTotal: 61,
+    keywords: '党员,党建,政治面貌,行政管理,公文,汇报,安全生产,纪检,合规,保密,档案管理,党务,政府采购,招投标,PPP,EPC,总承包,职称,高级工程师,注册工程师,一建,二建,注册造价,监理工程师,国企改革,国有资产,三重一大,巡视,审计,内控,信访,维稳,精准扶贫,乡村振兴,双碳,ESG,生态文明,高质量发展'.split(','),
+    tips: '国企简历注重政治面貌和职称资格，项目经验要突出合规性和政策对接能力。格式规范，不用过于花哨。'
+  },
+  '通用': {
+    avgScores: { structure: 20, content: 15, keywords: 10, quantified: 10, format: 7 },
+    avgTotal: 62, keywords: [],
+    tips: '建议选择具体行业以获得更精准的关键词匹配和基准对比。'
+  }
+};
+
+var GRADE_MAP = [
+  { min: 90, grade: 'S', label: '卓越', color: '#059669' },
+  { min: 80, grade: 'A', label: '优秀', color: '#16a34a' },
+  { min: 70, grade: 'B', label: '良好', color: '#0891b2' },
+  { min: 60, grade: 'C', label: '一般', color: '#d97706' },
+  { min: 40, grade: 'D', label: '较差', color: '#ea580c' },
+  { min: 0,  grade: 'F', label: '很差', color: '#dc2626' }
+];
+
+function parseSections(text) {
+  var lines = text.split('\n');
+  var sections = { _head: [] };
+  var current = '_head';
+  var secPatterns = [];
+  var secKeys = Object.keys(SECTION_KEYS);
+  for (var k = 0; k < secKeys.length; k++) {
+    secPatterns.push([secKeys[k], SECTION_KEYS[secKeys[k]]]);
+  }
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) { sections[current].push(''); continue; }
+    var matched = false;
+    for (var j = 0; j < secPatterns.length; j++) {
+      var re = new RegExp('^\\s*#*\\s*(' + secPatterns[j][1] + ')\\s*[：:]*\\s*$');
+      if (re.test(line)) {
+        current = secPatterns[j][0];
+        sections[current] = [];
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) sections[current].push(line);
+  }
+  return sections;
+}
+
+function detectPatterns(text, sections) {
+  var d = {};
+
+  d.hasPhone = /1[3-9]\d{9}/.test(text);
+  d.hasEmail = /[\w.-]+@[\w.-]+\.\w+/.test(text);
+  d.hasTarget = /(求职意向|目标岗位|应聘|期望职位|求职方向)/.test(text);
+  d.charLen = text.replace(/\s/g, '').length;
+
+  var workLines = (sections.work || []).join('\n');
+  var allText = text;
+
+  d.actionVerbs = 0; d.weakVerbs = 0;
+  for (var i = 0; i < ACTION_VERBS.length; i++) {
+    if (workLines.indexOf(ACTION_VERBS[i]) !== -1) d.actionVerbs++;
+  }
+  for (var i = 0; i < WEAK_VERBS.length; i++) {
+    var count = (workLines.match(new RegExp(WEAK_VERBS[i], 'g')) || []).length;
+    d.weakVerbs += count;
+  }
+
+  d.weakPhrases = 0;
+  for (var i = 0; i < WEAK_PHRASES.length; i++) {
+    if (allText.indexOf(WEAK_PHRASES[i]) !== -1) d.weakPhrases++;
+  }
+
+  d.quantCount = 0; d.qualCount = 0;
+  for (var i = 0; i < QUANT_RE.length; i++) {
+    var m = allText.match(QUANT_RE[i]);
+    if (m) {
+      if (i === 0) d.qualCount += m.length;
+      else d.quantCount += m.length;
+    }
+  }
+
+  var workBullets = workLines.split('\n').filter(function(l) { return l.trim(); });
+  d.workBullets = workBullets.length;
+  d.bulletedWork = workBullets.filter(function(l) { return /^[-•·\-\*\d+.]/.test(l.trim()); }).length;
+
+  var dates = allText.match(/\d{4}[.\-/年]\d{1,2}/g) || [];
+  d.dateCount = dates.length;
+  d.dateUniform = true;
+  for (var i = 0; i < dates.length; i++) {
+    if (dates[i].indexOf('.') !== -1 && i > 0 && dates[i-1].indexOf('.') === -1) d.dateUniform = false;
+    if (dates[i].indexOf('-') !== -1 && i > 0 && dates[i-1].indexOf('-') === -1) d.dateUniform = false;
+  }
+
+  d.hasEduSec = !!(sections.edu && sections.edu.length > 0);
+  d.hasWorkSec = !!(sections.work && sections.work.length > 0);
+  d.hasProjectSec = !!(sections.project && sections.project.length > 0);
+  d.hasSkillsSec = !!(sections.skills && sections.skills.length > 0);
+  d.hasCertSec = !!(sections.cert && sections.cert.length > 0);
+  d.hasSelfSec = !!(sections.self && sections.self.length > 0);
+
+  d.cnPunct = (allText.match(/[，。；：、！？]/g) || []).length;
+  d.enPunct = (allText.match(/[,.;:!?]/g) || []).length;
+  d.mixedPunct = (d.cnPunct > 0 && d.enPunct > 0);
+
+  d.longLines = workBullets.filter(function(l) { return l.length > 150; }).length;
+  d.shortLines = workBullets.filter(function(l) { return l.length < 10 && l.trim(); }).length;
+
+  return d;
+}
+
+function scoreResume(d, industry) {
+  var ind = INDUSTRY[industry];
+  var s = {};
+
+  s.structure = 0;
+  if (d.hasPhone || d.hasEmail) s.structure += 5;
+  if (d.hasTarget) s.structure += 3;
+  if (d.hasEduSec) s.structure += 5;
+  if (d.hasWorkSec) s.structure += 5;
+  if (d.hasSkillsSec) s.structure += 4;
+  if (d.hasProjectSec) s.structure += 2;
+  if (d.charLen >= 300 && d.charLen <= 1200) s.structure += 1;
+
+  s.content = 0;
+  var verbRatio = d.workBullets > 0 ? d.actionVerbs / d.workBullets : 0;
+  if (verbRatio > 0.5) s.content += 8;
+  else if (verbRatio > 0.3) s.content += 5;
+  else if (verbRatio > 0.1) s.content += 3;
+  if (d.weakPhrases <= 1) s.content += 5;
+  else if (d.weakPhrases <= 3) s.content += 3;
+  if (d.bulletedWork >= d.workBullets * 0.6) s.content += 4;
+  else if (d.bulletedWork >= d.workBullets * 0.3) s.content += 2;
+  if (d.dateCount >= 2) s.content += 3;
+  s.content += Math.min(2, Math.max(0, 2 - d.longLines));
+
+  s.keywords = 5; // placeholder, fixed by fixKeywordScore
+
+  s.quantified = 0;
+  s.quantified += Math.min(12, d.quantCount * 3);
+  s.quantified += Math.min(5, d.qualCount * 1);
+  s.quantified += d.quantCount > 0 ? 3 : 0;
+
+  s.format = 0;
+  if (d.charLen <= 800) s.format += 3;
+  else if (d.charLen <= 1200) s.format += 2;
+  else s.format += 1;
+  if (d.dateUniform && d.dateCount > 1) s.format += 2;
+  if (!d.mixedPunct) s.format += 2;
+  s.format += Math.max(0, 3 - d.longLines);
+
+  return s;
+}
+
+function fixKeywordScore(s, d, industry) {
+  var ind = INDUSTRY[industry];
+  var kwList = ind.keywords || [];
+  if (kwList.length === 0) { s.keywords = 5; return; }
+  var text = (typeof __currentText !== 'undefined') ? __currentText : '';
+  var kwHit = 0;
+  for (var i = 0; i < kwList.length; i++) {
+    if (text.indexOf(kwList[i].trim()) !== -1) kwHit++;
+  }
+  s.keywords = Math.min(20, Math.round(kwHit / kwList.length * 20));
+}
+
+function generateIssues(d, s, sections, industry) {
+  var issues = [];
+  var ind = INDUSTRY[industry];
+
+  if (s.structure < 20) {
+    var its = [];
+    if (!d.hasPhone && !d.hasEmail) its.push({ sev: 'high', problem: '缺少联系方式', fix: '添加手机号和邮箱，这是HR联系你的唯一途径' });
+    if (!d.hasTarget) its.push({ sev: 'warn', problem: '缺少求职意向', fix: '明确写出目标岗位，方便HR快速匹配' });
+    if (!d.hasEduSec) its.push({ sev: 'high', problem: '缺少教育背景', fix: '添加学校、专业、学历、起止时间' });
+    if (!d.hasSkillsSec) its.push({ sev: 'warn', problem: '缺少技能模块', fix: '单独列出专业技能，方便ATS系统解析' });
+    if (d.charLen < 300) its.push({ sev: 'warn', problem: '简历过短（<300字）', fix: '丰富工作经历和项目描述，目标500-800字' });
+    if (d.charLen > 1200) its.push({ sev: 'warn', problem: '简历过长（>1200字）', fix: '精简内容，简历建议控制在一页纸以内' });
+    if (its.length > 0) issues.push({ section: '结构完整性', its: its });
+  }
+
+  if (s.content < 20) {
+    var its = [];
+    if (d.actionVerbs < 3) its.push({ sev: 'high', problem: '行动动词不足（仅' + d.actionVerbs + '个）', fix: '用"主导/设计/开发/优化/达成"替代"参与/协助/负责"' });
+    if (d.weakPhrases > 2) its.push({ sev: 'warn', problem: '发现' + d.weakPhrases + '个空泛自夸词（如"吃苦耐劳""学习能力强"）', fix: '删除空泛的自我评价，用具体事例和成果替代' });
+    if (d.bulletedWork < d.workBullets * 0.5) its.push({ sev: 'warn', problem: '工作经历未使用bullet points', fix: '用项目符号（-或•）逐条列出职责和成果，便于HR快速浏览' });
+    if (d.dateCount < 2) its.push({ sev: 'warn', problem: '缺少工作/教育起止时间', fix: '每段经历标注年月，保持时间线清晰可读' });
+    if (its.length > 0) issues.push({ section: '内容质量', its: its });
+  }
+
+  if (s.keywords < 14) {
+    var its = [{ sev: 'warn', problem: '行业关键词匹配度偏低', fix: '根据目标行业添加相关技术/工具/证书关键词，如：' + (ind.keywords || []).slice(0, 8).join('、') }];
+    issues.push({ section: '关键词匹配', its: its });
+  }
+
+  if (s.quantified < 15) {
+    var its = [{ sev: 'high', problem: '量化成果不足（检测到' + d.quantCount + '处量化表述）', fix: '每个工作/项目经历补充量化数据：提升X%、管理X人团队、节省X万预算、QPS从X到Y' }];
+    if (d.quantCount < 2) its.push({ sev: 'high', problem: '多数工作内容缺乏数据支撑', fix: '用数字说话：不要说"提升了性能"，要说"QPS从500提升到3000（6倍）"' });
+    issues.push({ section: '量化成果', its: its });
+  }
+
+  if (s.format < 7) {
+    var its = [];
+    if (d.charLen > 800) its.push({ sev: 'warn', problem: '简历偏长（' + d.charLen + '字），建议一页以内', fix: '删除与目标岗位无关的经历，合并相似职责描述' });
+    if (!d.dateUniform && d.dateCount > 1) its.push({ sev: 'warn', problem: '日期格式不统一', fix: '统一为"2019.03-2022.06"或"2019年3月-2022年6月"中的一种' });
+    if (d.mixedPunct) its.push({ sev: 'warn', problem: '中英文标点混用', fix: '中文简历统一使用中文标点（，。；：）' });
+    if (its.length > 0) issues.push({ section: '格式可读性', its: its });
+  }
+
+  return issues;
+}
+
+var __currentText = '';
+
+function analyze(text, industry) {
+  __currentText = text;
+  var sections = parseSections(text);
+  var d = detectPatterns(text, sections);
+  var s = scoreResume(d, industry);
+  fixKeywordScore(s, d, industry);
+  var issues = generateIssues(d, s, sections, industry);
+  var total = s.structure + s.content + s.keywords + s.quantified + s.format;
+  var grade = findGrade(total);
+  var ind = INDUSTRY[industry];
+  return {
+    text: text, industry: industry,
+    scores: s, total: total, grade: grade,
+    issues: issues,
+    benchmark: { industry: industry, avgTotal: ind.avgTotal, benchmarks: ind.avgScores },
+    detections: d
+  };
+}
+
+// ═══════════════════════════════════════════
+// UI
+// ═══════════════════════════════════════════
+
+var currentResult = null;
+var SK_HISTORY = 'rc_history';
+var SK_VISITED = 'rc_visited';
+
+function $(id) { return document.getElementById(id); }
+
+function findGrade(total) {
+  for (var i = 0; i < GRADE_MAP.length; i++) {
+    if (total >= GRADE_MAP[i].min) return GRADE_MAP[i];
+  }
+  return GRADE_MAP[GRADE_MAP.length - 1];
+}
+
+function wk() {
+  $('welcome').style.display = 'none';
+  localStorage.setItem(SK_VISITED, '1');
+}
+
+function switchTab(mode) {
+  var btns = document.querySelectorAll('.tabs button');
+  btns[0].classList.toggle('active', mode === 'paste');
+  btns[1].classList.toggle('active', mode === 'form');
+  $('pasteMode').classList.toggle('hidden', mode !== 'paste');
+  $('formMode').classList.toggle('hidden', mode !== 'form');
+}
+
+function getText() {
+  if (!$('formMode').classList.contains('hidden')) {
+    var parts = [];
+    var name = $('fName').value.trim();
+    var contact = $('fContact').value.trim();
+    var target = $('fTarget').value.trim();
+    var exp = $('fExp').value;
+    var edu = $('fEdu').value.trim();
+    var work = $('fWork').value.trim();
+    var skills = $('fSkills').value.trim();
+    var certs = $('fCerts').value.trim();
+
+    if (name || contact) parts.push('个人信息');
+    if (name) parts.push('姓名：' + name);
+    if (contact) parts.push('联系方式：' + contact);
+    if (exp) parts.push('工作年限：' + exp);
+
+    if (target) parts.push('\n求职意向\n' + target);
+    if (edu) parts.push('\n教育背景\n' + edu);
+    if (work) parts.push('\n工作经历\n' + work);
+    if (skills) parts.push('\n技能\n' + skills);
+    if (certs) parts.push('\n证书\n' + certs);
+
+    return parts.join('\n');
+  }
+  return $('resumeText').value.trim();
+}
+
+function runDiagnosis() {
+  var text, industry;
+  try { text = getText(); } catch(e) { alert('step1-getText: ' + e.message); return; }
+  if (!text || text.length < 20) {
+    showToast('请至少输入20个字的简历内容');
+    return;
+  }
+  try { industry = $('industry').value; } catch(e) { alert('step2-industry: ' + e.message); return; }
+  try { currentResult = analyze(text, industry); } catch(e) { alert('step3-analyze: ' + e.message); return; }
+  try {
+    renderResult(currentResult);
+  } catch(e) { alert('step4-renderResult: ' + e.message); return; }
+  try { saveHistory(currentResult); } catch(e) { alert('step5-saveHistory: ' + e.message); }
+  $('input').style.display = 'none';
+  $('result').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderResult(r) {
+  var step = '1';
+  try {
+  step='2'; var bm = r.benchmark;
+  step='3'; var hasBM = bm && typeof bm.avgTotal === 'number' && bm.benchmarks;
+  step='4'; $('scoreNum').textContent = r.total;
+  step='5'; $('scoreGrade').textContent = r.grade.grade + ' (' + r.grade.label + ')';
+  step='6'; $('scoreNum').style.color = r.grade.color;
+  step='7'; var pct = (r.total / 100 * 360);
+  step='8'; $('scoreCircle').style.background = 'conic-gradient(' + r.grade.color + ' ' + pct + 'deg, #e5e7eb ' + pct + 'deg)';
+  if (hasBM) {
+    step='9'; var diff = r.total - bm.avgTotal;
+    step='10'; var diffText = diff >= 0 ? '领先 ' + diff + ' 分' : '低于行业平均 ' + Math.abs(diff) + ' 分';
+    step='11'; var diffColor = diff >= 0 ? 'var(--success)' : 'var(--danger)';
+    step='12'; $('vsBench').innerHTML = '行业平均（' + bm.industry + '）：<b>' + bm.avgTotal + '</b> 分 &nbsp; 您<span style="color:' + diffColor + '">' + diffText + '</span>';
+  }
+  step='13'; drawRadar(r);
+  step='14'; renderDimBars(r);
+  step='15'; renderIssues(r);
+  step='16'; renderHistory();
+  } catch(e) { alert('renderResult step '+step+': ' + e.message); }
+}
+
+function drawRadar(r) {
+  var ds = '1';
+  try {
+  ds='2'; if (!r.benchmark) return;
+  ds='3'; if (!r.benchmark.benchmarks) return;
+  ds='4'; var canvas = $('radar');
+  ds='5'; var ctx = canvas.getContext('2d');
+  ds='6'; var W = canvas.width, H = canvas.height;
+  ds='7'; ctx.clearRect(0, 0, W, H);
+
+  ds='8'; var cx = W / 2, cy = H / 2, R = 110;
+  var dims = [
+    { key: 'structure', label: '结构' },
+    { key: 'content', label: '内容' },
+    { key: 'keywords', label: '关键词' },
+    { key: 'quantified', label: '量化' },
+    { key: 'format', label: '格式' }
+  ];
+  var maxVals = [25, 25, 20, 20, 10];
+  ds='9'; var N = dims.length;
+
+  for (var level = 1; level <= 5; level++) {
+    ds='10a'; ctx.beginPath();
+    for (var i = 0; i < N; i++) {
+      ds='10b'; var angle = -Math.PI / 2 + (2 * Math.PI / N) * i;
+      var rr = R * level / 5;
+      var x = cx + rr * Math.cos(angle), y = cy + rr * Math.sin(angle);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ds='10c'; ctx.closePath();
+    ctx.strokeStyle = level === 5 ? '#d1d5db' : '#e5e7eb';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  for (var i = 0; i < N; i++) {
+    ds='11'; var angle = -Math.PI / 2 + (2 * Math.PI / N) * i;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + R * Math.cos(angle), cy + R * Math.sin(angle));
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.stroke();
+  }
+
+  ds='12'; ctx.fillStyle = '#6b7280';
+  ctx.font = '12px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  for (var i = 0; i < N; i++) {
+    ds='12a'; var angle = -Math.PI / 2 + (2 * Math.PI / N) * i;
+    var lx = cx + (R + 24) * Math.cos(angle);
+    var ly = cy + (R + 24) * Math.sin(angle) + 4;
+    ctx.fillText(dims[i].label, lx, ly);
+  }
+
+  ds='13'; ctx.beginPath();
+  for (var i = 0; i < N; i++) {
+    ds='13a'; var angle = -Math.PI / 2 + (2 * Math.PI / N) * i;
+    ds='13b'; var normVal = r.benchmark.benchmarks[dims[i].key] / maxVals[i];
+    ds='13c'; var x = cx + R * normVal * Math.cos(angle);
+    ds='13d'; var y = cy + R * normVal * Math.sin(angle);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ds='13e'; ctx.closePath();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#9ca3af';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ds='14'; ctx.beginPath();
+  for (var i = 0; i < N; i++) {
+    ds='14a'; var angle = -Math.PI / 2 + (2 * Math.PI / N) * i;
+    ds='14b'; var normVal = r.scores[dims[i].key] / maxVals[i];
+    var x = cx + R * normVal * Math.cos(angle);
+    var y = cy + R * normVal * Math.sin(angle);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ds='14c'; ctx.closePath();
+  ctx.fillStyle = 'rgba(79, 70, 229, 0.25)';
+  ctx.fill();
+  ctx.strokeStyle = '#4f46e5';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  for (var i = 0; i < N; i++) {
+    ds='15a'; var angle = -Math.PI / 2 + (2 * Math.PI / N) * i;
+    ds='15b'; var normVal = r.scores[dims[i].key] / maxVals[i];
+    var x = cx + R * normVal * Math.cos(angle);
+    var y = cy + R * normVal * Math.sin(angle);
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#4f46e5';
+    ctx.fill();
+  }
+  ds='16';
+  } catch(e) { alert('drawRadar step '+ds+': ' + e.message); }
+}
+
+function renderDimBars(r) {
+  var dims = [
+    { key: 'structure', label: '结构完整性', max: 25 },
+    { key: 'content', label: '内容质量', max: 25 },
+    { key: 'keywords', label: '关键词匹配', max: 20 },
+    { key: 'quantified', label: '量化成果', max: 20 },
+    { key: 'format', label: '格式可读性', max: 10 }
+  ];
+  var colors = ['#4f46e5', '#6366f1', '#8b5cf6', '#a855f7', '#c084fc'];
+  var html = '';
+  for (var i = 0; i < dims.length; i++) {
+    var dim = dims[i];
+    var val = r.scores[dim.key];
+    var pct = Math.round(val / dim.max * 100);
+    var color = pct >= 80 ? 'var(--success)' : pct >= 60 ? 'var(--warning)' : 'var(--danger)';
+    html += '<div class="dim-bar">';
+    html += '<div class="dim-label"><span>' + dim.label + '</span><span style="font-weight:700;color:' + color + '">' + val + '/' + dim.max + '</span></div>';
+    html += '<div class="dim-track"><div class="dim-fill" style="width:' + pct + '%;background:' + colors[i] + '"></div></div>';
+    html += '</div>';
+  }
+  $('dimBars').innerHTML = html;
+
+  setTimeout(function() {
+    var fills = document.querySelectorAll('.dim-fill');
+    for (var i = 0; i < fills.length; i++) {
+      fills[i].style.width = fills[i].style.width;
+    }
+  }, 50);
+}
+
+function renderIssues(r) {
+  if (r.issues.length === 0) {
+    $('issues').innerHTML = '<div style="text-align:center;padding:24px;color:var(--success);font-size:16px">✅ 简历各项指标良好，未发现明显问题</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < r.issues.length; i++) {
+    var sec = r.issues[i];
+    var highCount = sec.its.filter(function(it) { return it.sev === 'high'; }).length;
+    var warnCount = sec.its.filter(function(it) { return it.sev === 'warn'; }).length;
+    var badgeHtml = '';
+    if (highCount > 0) badgeHtml += '<span class="badge badge-high">' + highCount + ' 严重</span> ';
+    if (warnCount > 0) badgeHtml += '<span class="badge badge-warn">' + warnCount + ' 建议</span>';
+    if (highCount === 0 && warnCount === 0) badgeHtml = '<span class="badge badge-ok">优</span>';
+
+    html += '<div class="issue-section' + (i === 0 ? ' open' : '') + '">';
+    html += '<div class="sec-header" onclick="this.parentElement.classList.toggle(\'open\')"><span>' + sec.section + '</span><span>' + badgeHtml + '</span></div>';
+    html += '<div class="sec-body">';
+    for (var j = 0; j < sec.its.length; j++) {
+      var it = sec.its[j];
+      html += '<div class="issue-item"><span class="severity ' + (it.sev === 'high' ? 'sev-high' : 'sev-warn') + '">' + (it.sev === 'high' ? '❗' : '💡') + '</span> <b>' + it.problem + '</b><br><span style="color:var(--text-secondary)">修复建议：' + it.fix + '</span></div>';
+    }
+    html += '</div></div>';
+  }
+  $('issues').innerHTML = html;
+}
+
+function saveHistory(r) {
+  var history = JSON.parse(localStorage.getItem(SK_HISTORY) || '[]');
+  history.unshift({
+    id: Date.now(),
+    date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    text: r.text.slice(0, 200),
+    industry: r.industry,
+    scores: r.scores,
+    total: r.total,
+    grade: r.grade,
+    issues: r.issues,
+    benchmark: r.benchmark
+  });
+  if (history.length > 20) history.length = 20;
+  localStorage.setItem(SK_HISTORY, JSON.stringify(history));
+}
+
+function renderHistory() {
+  var history = JSON.parse(localStorage.getItem(SK_HISTORY) || '[]');
+  if (history.length <= 1) { $('history').innerHTML = ''; return; }
+  var html = '<h3>📜 历史记录 <button onclick="clearHistory()" style="font-size:11px;color:var(--danger);background:none;border:1px solid var(--danger);border-radius:4px;padding:2px 8px;cursor:pointer">清空</button></h3>';
+  var recent = history.slice(1, 6);
+  for (var i = 0; i < recent.length; i++) {
+    var h = recent[i];
+    var hg = findGrade(h.total);
+    html += '<div class="history-item" onclick="loadHistory(' + h.id + ')">';
+    html += '<span style="font-weight:700;color:' + hg.color + '">' + h.total + '分 ' + hg.grade + '</span>';
+    html += ' <span style="color:var(--text-secondary)">' + h.date + ' · ' + h.industry + '</span>';
+    html += '<br><span style="font-size:12px;color:var(--text-secondary)">' + h.text + '...</span>';
+    html += '</div>';
+  }
+  $('history').innerHTML = html;
+}
+
+function loadHistory(id) {
+  var history = JSON.parse(localStorage.getItem(SK_HISTORY) || '[]');
+  var found = null;
+  for (var i = 0; i < history.length; i++) {
+    if (history[i].id === id) { found = history[i]; break; }
+  }
+  if (found) {
+    currentResult = found;
+    renderResult(found);
+    $('input').style.display = 'none';
+    $('result').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function reDiagnose() {
+  $('result').style.display = 'none';
+  $('input').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function clearHistory() {
+  localStorage.removeItem('rc_history');
+  renderHistory();
+  showToast('历史记录已清除');
+}
+
+function shareResult() {
+  if (!currentResult) return;
+  var r = currentResult;
+  var avg = (r.benchmark && r.benchmark.avgTotal) ? r.benchmark.avgTotal : '--';
+  var text = '【简历诊断报告】\n📊 总分：' + r.total + '/100 (' + r.grade.grade + '级 · ' + r.grade.label + ')\n';
+  text += '🏭 行业：' + r.industry + '（均分' + avg + '）\n';
+  text += '📋 结构' + r.scores.structure + ' 内容' + r.scores.content + ' 关键词' + r.scores.keywords + ' 量化' + r.scores.quantified + ' 格式' + r.scores.format + '\n\n';
+  text += '🔍 免费诊断你的简历：https://yhgc2025.github.io/resume-checker\n';
+  text += '💼 专业简历代写/面试辅导 微信 Yhgc_2025';
+
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast('✅ 诊断报告已复制，可粘贴到微信/朋友圈分享');
+    });
+  } else {
+    showToast('📋 请长按复制上方文字分享');
+  }
+}
+
+function copyWechat() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText('Yhgc_2025').then(function() {
+      showToast('✅ 微信号已复制：Yhgc_2025\n打开微信添加好友即可');
+    });
+  } else {
+    showToast('📱 微信：Yhgc_2025');
+  }
+}
+
+function showToast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', function() {
+  if (!localStorage.getItem(SK_VISITED)) {
+    $('welcome').style.display = 'flex';
+  } else {
+    $('welcome').style.display = 'none';
+  }
+  renderHistory();
+});
+</script>
+</body>
+</html>
